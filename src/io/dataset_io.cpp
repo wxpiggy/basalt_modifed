@@ -38,6 +38,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <basalt/io/dataset_io_kitti.h>
 #include <basalt/io/dataset_io_rosbag.h>
 #include <basalt/io/dataset_io_uzh.h>
+#ifdef BASALT_WITH_ROSBAG2
+#include <basalt/io/rosbag_io.h>
+#endif
 
 namespace basalt {
 
@@ -48,6 +51,10 @@ DatasetIoInterfacePtr DatasetIoFactory::getDatasetIo(
     return DatasetIoInterfacePtr(new EurocIO(load_mocap_as_gt));
   } else if (dataset_type == "bag") {
     return DatasetIoInterfacePtr(new RosbagIO);
+#ifdef BASALT_WITH_ROSBAG2
+  } else if (dataset_type == "bag2") {
+    return DatasetIoInterfacePtr(new Rosbag2IO);
+#endif
   } else if (dataset_type == "uzh") {
     return DatasetIoInterfacePtr(new UzhIO);
   } else if (dataset_type == "kitti") {

@@ -104,7 +104,8 @@ int main(int argc, char **argv) {
   app.add_option("--calibration", calibration_path, "Path to calibration file");
   app.add_option("--mocap-calibration", mocap_calibration_path,
                  "Path to mocap calibration file");
-  app.add_option("--dataset-type", dataset_type, "Dataset type <euroc, bag>.")
+  app.add_option("--dataset-type", dataset_type,
+                 "Dataset type <euroc, bag, bag2>.")
       ->required();
 
   app.add_option("--output", output_path,

@@ -1,0 +1,22 @@
+./build/basalt/basalt_vio \
+    --dataset-path /home/piggy/dataset/euroc/MH_05_difficult/euroc.db3 \
+    --cam-calib ./src/basalt/data/euroc_ds_calib.json \
+    --dataset-type bag2 \
+    --config-path ./src/basalt/data/euroc_config.json \
+    --marg-data euroc_marg_data \
+    --show-gui 1
+
+
+./build/basalt/basalt_vio \
+    --dataset-path /home/piggy/dataset/euroc/machine_hall/MH_05_difficult \
+    --cam-calib ./src/basalt/data/euroc_ds_calib.json \
+    --dataset-type euroc \
+    --config-path ./src/basalt/data/euroc_config.json \
+    --marg-data euroc_marg_data \
+    --show-gui 1
+
+  ./build/basalt/basalt_mapper \
+      --cam-calib ./src/basalt/data/euroc_ds_calib.json \
+      --marg-data euroc_marg_data \
+      --config-path ./src/basalt/data/euroc_config.json \
+      --show-gui 1

@@ -207,6 +207,7 @@ void feed_imu() {
 }
 
 int main(int argc, char** argv) {
+  oneapi::tbb::global_control gc(oneapi::tbb::global_control::max_allowed_parallelism, 1);
   bool show_gui = true;
   bool print_queue = false;
   std::string cam_calib_path;
@@ -230,7 +231,8 @@ int main(int argc, char** argv) {
   app.add_option("--dataset-path", dataset_path, "Path to dataset.")
       ->required();
 
-  app.add_option("--dataset-type", dataset_type, "Dataset type <euroc, bag>.")
+  app.add_option("--dataset-type", dataset_type,
+                 "Dataset type <euroc, bag, bag2>.")
       ->required();
 
   app.add_option("--marg-data", marg_data_path,
@@ -673,6 +675,10 @@ int main(int argc, char** argv) {
     }
     os.close();
   }
+
+  // Destroy dataset backends (in particular rosbag2 storage plugins) while
+  // their shared libraries and process-wide support objects are still alive.
+  vio_dataset.reset();
 
   return 0;
 }

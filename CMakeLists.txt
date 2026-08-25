@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.10...3.18)
 
 project(basalt)
-
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake_modules/" ${CMAKE_MODULE_PATH})
 
 if(NOT EIGEN_ROOT)
@@ -246,6 +246,7 @@ set(BASALT_CXX_FLAGS "${BASALT_CXX_FLAGS} -DEIGEN_DONT_PARALLELIZE")
 # Disabling them can be useful for better compile times during development.
 option(BASALT_INSTANTIATIONS_DOUBLE "Instatiate templates for Scalar=double." ON)
 option(BASALT_INSTANTIATIONS_FLOAT "Instatiate templates for Scalar=float." ON)
+option(BASALT_WITH_ROSBAG2 "Enable ROS 2 bag dataset IO." ON)
 
 if(BASALT_INSTANTIATIONS_DOUBLE)
   list(APPEND BASALT_COMPILE_DEFINITIONS BASALT_INSTANTIATIONS_DOUBLE)
@@ -260,7 +261,7 @@ set(CMAKE_CXX_FLAGS "${BASALT_CXX_FLAGS} ${BASALT_MARCH_FLAGS} ${BASALT_PASSED_C
 
 
 set(EIGEN_INCLUDE_DIR_HINTS ${EIGEN_ROOT})
-find_package(Eigen3 3.4.0 EXACT REQUIRED MODULE)
+find_package(Eigen3 REQUIRED )
 message(STATUS "Found Eigen headers in: ${EIGEN3_INCLUDE_DIR}")
 if(NOT EIGEN3_INCLUDE_DIR MATCHES "^${EIGEN_ROOT}")
   message(WARNING "Found Eigen headers are outside of specified EIGEN_ROOT '${EIGEN_ROOT}'")
@@ -286,6 +287,18 @@ set_property(TARGET basalt::opencv PROPERTY INTERFACE_LINK_LIBRARIES ${OpenCV_LI
 find_package(fmt REQUIRED)
 message(STATUS "Found {fmt} ${fmt_VERSION} in: ${fmt_DIR}")
 
+if(BASALT_WITH_ROSBAG2)
+  # ROS 2 package configs load ament_cmake_core. Its global `uninstall` target
+  # conflicts with the vendored Eigen target of the same name.
+  set(AMENT_CMAKE_UNINSTALL_TARGET OFF CACHE BOOL
+      "Disable ament uninstall target in the Basalt superbuild" FORCE)
+  find_package(rclcpp REQUIRED)
+  find_package(rosbag2_cpp REQUIRED)
+  find_package(sensor_msgs REQUIRED)
+  find_package(geometry_msgs REQUIRED)
+  find_package(nav_msgs REQUIRED)
+endif()
+
 set(BASALT_PANGO_TARGETS pango_display pango_image pango_windowing pango_plot pango_video)
 
 add_subdirectory(thirdparty)
@@ -300,6 +313,22 @@ set_property(TARGET basalt::magic_enum PROPERTY INTERFACE_INCLUDE_DIRECTORIES ${
 
 # main library
 add_library(basalt SHARED)
+
+if(BASALT_WITH_ROSBAG2)
+  add_library(basalt_rosbag2_io STATIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ros_wrapper/rosbag_io.cpp)
+  target_include_directories(basalt_rosbag2_io
+    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  target_link_libraries(basalt_rosbag2_io
+    PUBLIC
+      basalt::basalt-headers
+      TBB::tbb
+      rclcpp::rclcpp
+      rosbag2_cpp::rosbag2_cpp
+      sensor_msgs::sensor_msgs_library
+      geometry_msgs::geometry_msgs__rosidl_typesupport_cpp
+      nav_msgs::nav_msgs__rosidl_typesupport_cpp)
+endif()
 
 # List all header and source files with target_sources.
 # This ensures, e.g., that QtCreator >= 6.0 properly recognize these headers to belong to the project.
@@ -317,6 +346,7 @@ target_sources(basalt
     ${CMAKE_CURRENT_SOURCE_DIR}/include/basalt/io/dataset_io_euroc.h
     ${CMAKE_CURRENT_SOURCE_DIR}/include/basalt/io/dataset_io_kitti.h
     ${CMAKE_CURRENT_SOURCE_DIR}/include/basalt/io/dataset_io_rosbag.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/basalt/io/rosbag_io.h
     ${CMAKE_CURRENT_SOURCE_DIR}/include/basalt/io/dataset_io_uzh.h
     ${CMAKE_CURRENT_SOURCE_DIR}/include/basalt/io/marg_data_io.h
     ${CMAKE_CURRENT_SOURCE_DIR}/include/basalt/linearization/block_diagonal.hpp
@@ -394,8 +424,14 @@ target_sources(basalt
 target_link_libraries(basalt
   PUBLIC ${STD_CXX_FS} basalt::opencv basalt::basalt-headers TBB::tbb
   PRIVATE basalt::magic_enum rosbag apriltag opengv nlohmann::json fmt::fmt)
+if(BASALT_WITH_ROSBAG2)
+  target_link_libraries(basalt PRIVATE basalt_rosbag2_io)
+endif()
 target_include_directories(basalt PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_definitions(basalt PUBLIC ${BASALT_COMPILE_DEFINITIONS})
+if(BASALT_WITH_ROSBAG2)
+  target_compile_definitions(basalt PRIVATE BASALT_WITH_ROSBAG2)
+endif()
 #target_compile_definitions(basalt PUBLIC BASALT_DISABLE_ASSERTS)
 
 add_executable(basalt_calibrate src/calibrate.cpp src/calibration/cam_calib.cpp)
@@ -403,7 +439,6 @@ target_link_libraries(basalt_calibrate basalt ${BASALT_PANGO_TARGETS} basalt::cl
 
 add_executable(basalt_calibrate_imu src/calibrate_imu.cpp src/calibration/cam_imu_calib.cpp)
 target_link_libraries(basalt_calibrate_imu basalt ${BASALT_PANGO_TARGETS} basalt::cli11)
-
 
 add_executable(basalt_vio_sim src/vio_sim.cpp)
 target_link_libraries(basalt_vio_sim basalt ${BASALT_PANGO_TARGETS} basalt::cli11)
