@@ -39,7 +39,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <basalt/io/dataset_io_rosbag.h>
 #include <basalt/io/dataset_io_uzh.h>
 #ifdef BASALT_WITH_ROSBAG2
-#include <basalt/io/rosbag_io.h>
+#include <basalt/io/ros2bag.h>
 #endif
 
 namespace basalt {

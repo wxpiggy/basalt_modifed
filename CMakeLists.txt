@@ -314,22 +314,6 @@ set_property(TARGET basalt::magic_enum PROPERTY INTERFACE_INCLUDE_DIRECTORIES ${
 # main library
 add_library(basalt SHARED)
 
-if(BASALT_WITH_ROSBAG2)
-  add_library(basalt_rosbag2_io STATIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/ros_wrapper/rosbag_io.cpp)
-  target_include_directories(basalt_rosbag2_io
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
-  target_link_libraries(basalt_rosbag2_io
-    PUBLIC
-      basalt::basalt-headers
-      TBB::tbb
-      rclcpp::rclcpp
-      rosbag2_cpp::rosbag2_cpp
-      sensor_msgs::sensor_msgs_library
-      geometry_msgs::geometry_msgs__rosidl_typesupport_cpp
-      nav_msgs::nav_msgs__rosidl_typesupport_cpp)
-endif()
-
 # List all header and source files with target_sources.
 # This ensures, e.g., that QtCreator >= 6.0 properly recognize these headers to belong to the project.
 # To support cmake < 3.13, use absolute paths (see: https://crascit.com/2016/01/31/enhanced-source-file-handling-with-target_sources/)
@@ -346,7 +330,7 @@ target_sources(basalt
     ${CMAKE_CURRENT_SOURCE_DIR}/include/basalt/io/dataset_io_euroc.h
     ${CMAKE_CURRENT_SOURCE_DIR}/include/basalt/io/dataset_io_kitti.h
     ${CMAKE_CURRENT_SOURCE_DIR}/include/basalt/io/dataset_io_rosbag.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/basalt/io/rosbag_io.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/basalt/io/ros2bag.h
     ${CMAKE_CURRENT_SOURCE_DIR}/include/basalt/io/dataset_io_uzh.h
     ${CMAKE_CURRENT_SOURCE_DIR}/include/basalt/io/marg_data_io.h
     ${CMAKE_CURRENT_SOURCE_DIR}/include/basalt/linearization/block_diagonal.hpp
@@ -425,7 +409,12 @@ target_link_libraries(basalt
   PUBLIC ${STD_CXX_FS} basalt::opencv basalt::basalt-headers TBB::tbb
   PRIVATE basalt::magic_enum rosbag apriltag opengv nlohmann::json fmt::fmt)
 if(BASALT_WITH_ROSBAG2)
-  target_link_libraries(basalt PRIVATE basalt_rosbag2_io)
+  target_link_libraries(basalt PRIVATE
+    rclcpp::rclcpp
+    rosbag2_cpp::rosbag2_cpp
+    sensor_msgs::sensor_msgs_library
+    geometry_msgs::geometry_msgs__rosidl_typesupport_cpp
+    nav_msgs::nav_msgs__rosidl_typesupport_cpp)
 endif()
 target_include_directories(basalt PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_definitions(basalt PUBLIC ${BASALT_COMPILE_DEFINITIONS})
